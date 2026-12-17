@@ -130,8 +130,9 @@ section{padding:64px 0}
 .cup.out .arrow{display:none}
 .sold{position:absolute;left:12px;top:12px;background:var(--ink);color:#fff;font:600 14px/1 var(--text);letter-spacing:.04em;padding:8px 12px;border-radius:999px}
 .lines li.out .line-name{color:var(--soft)}
-/* orders closed (CONFIG.CLOSED_UNTIL): CONFIG.CLOSED_NOTE in a sage-green card at the top of the hero; cups stay in colour but stop being links */
-.closed-note{margin:0;background:#b5d1a3;color:var(--ink);border-radius:var(--r-field);padding:14px 18px;font:400 clamp(18px,5vw,21px)/1.3 var(--display);max-width:34ch;text-wrap:balance}
+/* orders closed (CONFIG.CLOSED_UNTIL): CONFIG.CLOSED_NOTE in a sage-green card that hugs its text, centered in the hero's text column; cups stay in colour but stop being links */
+.closed-row{width:100%;display:flex;justify-content:center}
+.closed-note{margin:0;max-width:100%;background:#b5d1a3;color:var(--ink);border-radius:var(--r-field);padding:14px 18px;font:400 clamp(18px,5vw,21px)/1.3 var(--display);text-align:center;white-space:pre-line}
 .cup.shut{cursor:default}
 .cup.shut .arrow{display:none}
 /* pickup address on a no-delivery day (CONFIG.PICKUP_ONLY) */
@@ -289,7 +290,7 @@ FORM: calm band system; order builder in place of a quote form because the job i
 <main id="top">
 <section class="hero" id="hero" aria-labelledby="h1">
   <div class="wrap hero-copy">
-    <p class="closed-note" id="closedNote" hidden></p>
+    <div class="closed-row" id="closedRow" hidden><p class="closed-note" id="closedNote"></p></div>
     <span class="eyebrow">Olives preparados</span>
     <h1 id="h1">Craving sour in San Antonio? <span class="accent">I deliver.</span></h1>
     <p class="promise">I'm <b>Aleda.</b> Tell me what you want and I'll bring it to you, with no extra charge for delivery.</p>
@@ -426,7 +427,7 @@ var CONFIG = {
   ORDERS_API: '',                               // Apps Script web app URL (backend/SETUP.md); empty turns off the order log and daily caps
   PICKUP_ONLY: { DATE: '2026-11-26', ADDRESS: '' }, // on DATE (San Antonio time) that day can't be picked for delivery (later days can) and pickup is at ADDRESS; normal again the next day by itself
   CLOSED_UNTIL: '2027-01-04',                   // before this date (San Antonio time) orders are off: the order section is hidden and the cups stop linking to it; back by itself on that date. '' keeps orders open
-  CLOSED_NOTE: 'We have closed our orders 12/16 - 1/4. Happy holidays!', // shown at the top of the hero only while orders are closed
+  CLOSED_NOTE: 'We have closed our orders\n12/16 - 1/4. Happy holidays!', // shown at the top of the hero only while orders are closed; \n starts a new line
   SOLD_OUT: []                                  // sizes that can't be ordered: a 8oz, b 16oz, c 8oz with pickles, d 16oz with pickles; [] when all are back
 };
 document.documentElement.classList.add('js');
@@ -462,7 +463,7 @@ document.documentElement.classList.add('js');
   var today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   if(CONFIG.CLOSED_UNTIL&&today<CONFIG.CLOSED_UNTIL){
     document.getElementById('order').hidden=true;
-    var note=document.getElementById('closedNote');if(note&&CONFIG.CLOSED_NOTE){note.textContent=CONFIG.CLOSED_NOTE;note.hidden=false}
+    if(CONFIG.CLOSED_NOTE){document.getElementById('closedNote').textContent=CONFIG.CLOSED_NOTE;document.getElementById('closedRow').hidden=false}
     [].forEach.call(document.querySelectorAll('.cup[data-add]'),function(c){c.classList.add('shut');c.removeAttribute('href')});
     return;
   }
