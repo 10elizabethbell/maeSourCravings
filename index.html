@@ -130,6 +130,9 @@ section{padding:64px 0}
 .cup.out .arrow{display:none}
 .sold{position:absolute;left:12px;top:12px;background:var(--ink);color:#fff;font:600 14px/1 var(--text);letter-spacing:.04em;padding:8px 12px;border-radius:999px}
 .lines li.out .line-name{color:var(--soft)}
+/* orders closed (CONFIG.CLOSED_UNTIL): cups stay in colour but stop being links */
+.cup.shut{cursor:default}
+.cup.shut .arrow{display:none}
 /* pickup address on a no-delivery day (CONFIG.PICKUP_ONLY) */
 .pickup-at{display:grid;gap:4px;background:var(--lime);color:var(--ink);border-radius:var(--r-field);padding:16px 18px;margin:-4px 0 20px}
 .pickup-at span{font-size:14px;font-weight:600;letter-spacing:.02em}
@@ -420,6 +423,7 @@ var CONFIG = {
   SAME_DAY_UNTIL: 22,                           // today stops being offered at this hour, San Antonio time
   ORDERS_API: '',                               // Apps Script web app URL (backend/SETUP.md); empty turns off the order log and daily caps
   PICKUP_ONLY: { DATE: '2026-11-26', ADDRESS: '' }, // on DATE (San Antonio time) that day can't be picked for delivery (later days can) and pickup is at ADDRESS; normal again the next day by itself
+  CLOSED_UNTIL: '2027-01-04',                   // before this date (San Antonio time) orders are off: the order section is hidden and the cups stop linking to it; back by itself on that date. '' keeps orders open
   SOLD_OUT: []                                  // sizes that can't be ordered: a 8oz, b 16oz, c 8oz with pickles, d 16oz with pickles; [] when all are back
 };
 document.documentElement.classList.add('js');
@@ -451,6 +455,13 @@ document.documentElement.classList.add('js');
 /* ===== Order builder: adds up the cups, writes the message, hands it to her texts ===== */
 (function(){
   var form=document.getElementById('orderForm');if(!form)return;
+  // orders closed (CONFIG.CLOSED_UNTIL): checked against the date in San Antonio, so it reopens by itself
+  var today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  if(CONFIG.CLOSED_UNTIL&&today<CONFIG.CLOSED_UNTIL){
+    document.getElementById('order').hidden=true;
+    [].forEach.call(document.querySelectorAll('.cup[data-add]'),function(c){c.classList.add('shut');c.removeAttribute('href')});
+    return;
+  }
   var KEY='maes-order';
   var rows=[].slice.call(form.querySelectorAll('#lines li')),counts={};
   var $=function(id){return document.getElementById(id)};
