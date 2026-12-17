@@ -130,9 +130,9 @@ section{padding:64px 0}
 .cup.out .arrow{display:none}
 .sold{position:absolute;left:12px;top:12px;background:var(--ink);color:#fff;font:600 14px/1 var(--text);letter-spacing:.04em;padding:8px 12px;border-radius:999px}
 .lines li.out .line-name{color:var(--soft)}
-/* orders closed (CONFIG.CLOSED_UNTIL): CONFIG.CLOSED_NOTE in a sage-green card that hugs its text, centered in the hero's text column; cups stay in colour but stop being links */
+/* orders closed (CONFIG.CLOSED_UNTIL): CONFIG.CLOSED_NOTE in a sage-green card that hugs its text, centered in the hero's text column; on narrow phones the text shrinks just enough to stay on two lines; cups stay in colour but stop being links */
 .closed-row{width:100%;display:flex;justify-content:center}
-.closed-note{margin:0;max-width:100%;background:#b5d1a3;color:var(--ink);border-radius:var(--r-field);padding:15px 19px;font:400 clamp(19px,calc(5vw + 1px),22px)/1.3 var(--display);text-align:center;white-space:pre-line}
+.closed-note{margin:0;max-width:100%;background:#b5d1a3;color:var(--ink);border-radius:var(--r-field);padding:20px 24px;font:400 clamp(18px,min(calc(5vw + 6px),calc((100vw - 88px) / 12.2)),27px)/1.3 var(--display);text-align:center;white-space:pre-line}
 .cup.shut{cursor:default}
 .cup.shut .arrow{display:none}
 /* pickup address on a no-delivery day (CONFIG.PICKUP_ONLY) */
