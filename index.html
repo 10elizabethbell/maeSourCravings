@@ -709,33 +709,57 @@ document.documentElement.classList.add('js');
 })();
 
 /* ===== Snow scene: piled snow, a snowman and a snowball fight pinned to the bottom of the screen until CONFIG.SNOW_UNTIL =====
-   A still picture on a 600x128 stage (ground at y=104) that scales with the screen. Left to right: a kid peeking over a snow mound,
-   a kid winding up to throw, the snowman, a kid just hit in the face, and a kid who has just thrown (the ball is still in the air). */
+   A still picture on a 600x128 stage (ground at y=104) that scales with the screen. Left to right: a grey-fuzz man with a long white chin
+   beard peeking over a snow mound; an angry woman with long brown hair winding up a throw, spare snowballs in her other arm; the snowman;
+   a short girl with long dark hair, angry, who has just thrown (her ball is in the air) and holds spares; and behind her a blonde girl
+   reeling back from being hit, with another snowball on its way. */
 (function(){
   var until=CONFIG.SNOW_UNTIL;if(!until)return;
   var today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   if(today>=until)return;
-  var EDGE='#b8cad8',INK='#1d1d1f';
-  // a kid facing right, feet at 0,0, about 66 tall. o.arm: the front arm's angle (0 hangs down, bigger swings it back and over the head); o.held: a snowball in that hand; o.face: extra on the face
-  function kid(o){
-    var rot=o.arm==null?-20:o.arm;
-    return '<g transform="translate(1,-36) rotate(25)"><rect x="-2.8" y="0" width="5.6" height="17" rx="2.8" fill="'+o.dark+'"/><circle cy="18" r="3.3" fill="'+o.scarf+'"/></g>'+
-      '<rect x="-8" y="-15" width="7" height="12" rx="2" fill="#2c3e66"/><rect x="1" y="-15" width="7" height="12" rx="2" fill="#2c3e66"/>'+
-      '<rect x="-9.5" y="-5" width="9" height="5" rx="2.2" fill="#3a2b25"/><rect x="1.5" y="-5" width="9" height="5" rx="2.2" fill="#3a2b25"/>'+
-      '<path d="M-11,-12 Q-12.5,-39 0,-40.5 Q12.5,-39 11,-12 Z" fill="'+o.coat+'"/>'+
-      '<circle cy="-49" r="9" fill="'+o.skin+'"/>'+
-      '<circle cx="2.6" cy="-47.6" r="1.25" fill="'+INK+'"/><circle cx="6.6" cy="-47.6" r="1.25" fill="'+INK+'"/><circle cx="7.8" cy="-44.6" r="1.7" fill="#ff7a6b" opacity=".45"/>'+
-      '<path d="M3.4,-43.6 Q5.1,-42 6.8,-43.6" fill="none" stroke="'+INK+'" stroke-width="1.1" stroke-linecap="round"/>'+(o.face||'')+
-      '<rect x="-8.5" y="-41.5" width="17" height="5" rx="2.5" fill="'+o.scarf+'"/><rect x="-7" y="-39" width="5" height="11" rx="2" fill="'+o.scarf+'"/>'+
-      '<path d="M-9.8,-52 A9.8,9.8 0 0 1 9.8,-52 Z" fill="'+o.hat+'"/><rect x="-10.4" y="-54.5" width="20.8" height="4.6" rx="2.3" fill="#f4f6f8"/><circle cy="-62.5" r="3.4" fill="#f4f6f8"/>'+
-      '<g transform="translate(1,-36) rotate('+rot+')"><rect x="-2.8" y="0" width="5.6" height="17" rx="2.8" fill="'+o.coat+'" stroke="'+o.dark+'" stroke-width=".9"/><circle cy="18" r="3.3" fill="'+o.scarf+'"/>'+
-      (o.held?'<circle cy="21.6" r="3.6" fill="#fff" stroke="'+EDGE+'" stroke-width=".8"/>':'')+'</g>';
-  }
+  var EDGE='#b8cad8',INK='#1d1d1f',MOUTH='#5a2a22';
   var snowball=function(x,y,r){return '<circle cx="'+x+'" cy="'+y+'" r="'+(r||4)+'" fill="#fff" stroke="'+EDGE+'" stroke-width="1"/>'};
-  var A={coat:'#e2453c',dark:'#b8322b',hat:'#2f7fd8',scarf:'#ffc21a',skin:'#f1c7a0',arm:155,held:true},
-      B={coat:'#2f7fd8',dark:'#2363ad',hat:'#e2453c',scarf:'#b9e32e',skin:'#8d5a3b'},
-      C={coat:'#ffb020',dark:'#d38c0c',hat:'#7b4bd6',scarf:'#e2453c',skin:'#c68a5e',arm:120,face:'<ellipse cx="5" cy="-46" rx="5.5" ry="4.5" fill="#fff" stroke="'+EDGE+'" stroke-width=".6"/>'},
-      D={coat:'#7b4bd6',dark:'#5f37ad',hat:'#ffc21a',scarf:'#2f7fd8',skin:'#e0ac7e',arm:250};
+  var line=function(d,w){return '<path d="'+d+'" fill="none" stroke="'+INK+'" stroke-width="'+(w||1.1)+'" stroke-linecap="round" stroke-linejoin="round"/>'};
+  var EYES='<circle cx="2.6" cy="-47.6" r="1.25" fill="'+INK+'"/><circle cx="6.6" cy="-47.6" r="1.25" fill="'+INK+'"/>',
+      CHEEK='<circle cx="7.8" cy="-44.6" r="1.7" fill="#ff7a6b" opacity=".45"/>';
+  function face(kind){
+    if(kind==='angry')return EYES+CHEEK+line('M.6,-52.2 L4,-50.2 M5.2,-50.2 L8.8,-52.4',1.4)+line('M3.4,-42.3 Q5.1,-44.3 6.8,-42.3');
+    if(kind==='worried')return EYES+line('M.8,-50.4 L4,-52.4 M5.2,-52.4 L8.6,-50.6',1.2)+'<ellipse cx="5.2" cy="-44" rx="1.1" ry="1.3" fill="'+MOUTH+'"/>';
+    if(kind==='hurt')return line('M1.6,-49 L3.6,-47.6 L1.6,-46.2 M7.8,-49 L5.8,-47.6 L7.8,-46.2')+CHEEK+'<ellipse cx="5.2" cy="-43.2" rx="1.7" ry="1.4" fill="'+MOUTH+'"/>';
+    return EYES+CHEEK+line('M3.4,-43.6 Q5.1,-42 6.8,-43.6');
+  }
+  // a person facing right, feet at 0,0, about 66 tall. o: skin, coat, dark (coat shade), scarf, mitt, hair ('long' or 'fuzz'), hairColor,
+  // wide (a fuller body), face ('angry', 'worried', 'hurt'), arm (front arm angle: 0 hangs down, bigger swings it back and over the head),
+  // held (a snowball in that hand), armful (spare snowballs carried against the belly), extra (drawn over the face and coat)
+  function person(o){
+    var w=o.wide?13.5:11,hr=o.wide?9.4:9,mitt=o.mitt||o.scarf||o.dark,out='';
+    if(!o.armful)out+='<g transform="translate(1,-36) rotate(25)"><rect x="-2.8" y="0" width="5.6" height="17" rx="2.8" fill="'+o.dark+'"/><circle cy="18" r="3.3" fill="'+mitt+'"/></g>';
+    out+='<rect x="-8" y="-15" width="7" height="12" rx="2" fill="#2c3e66"/><rect x="1" y="-15" width="7" height="12" rx="2" fill="#2c3e66"/>'+
+      '<rect x="-9.5" y="-5" width="9" height="5" rx="2.2" fill="#3a2b25"/><rect x="1.5" y="-5" width="9" height="5" rx="2.2" fill="#3a2b25"/>'+
+      '<path d="M-'+w+',-12 Q-'+(w+1.8)+',-39 0,-40.5 Q'+(w+1.8)+',-39 '+w+',-12 Z" fill="'+o.coat+'"/>';
+    if(o.scarf)out+='<rect x="-8.5" y="-41.5" width="17" height="5" rx="2.5" fill="'+o.scarf+'"/><rect x="-7" y="-39" width="5" height="11" rx="2" fill="'+o.scarf+'"/>';
+    if(o.hair==='long')out+='<path d="M.5,-59.2 C-6.5,-59.6 -10.8,-55 -10.6,-48.5 C-10.4,-41 -11.8,-33 -10.6,-25.5 C-8.2,-24.4 -4.6,-25.6 -2.6,-28.4 C-3.8,-34 -3.2,-40.5 -1,-45 Z" fill="'+o.hairColor+'"/>';
+    out+='<circle cy="-49" r="'+hr+'" fill="'+o.skin+'"/>';
+    if(o.hair==='long')out+='<path d="M-9.2,-51 C-8.6,-58.5 -1.5,-60.6 4.2,-58.6 C7.6,-57.4 9.4,-54.4 9.3,-51.6 C6.6,-53.8 3,-54.6 -.6,-54 C-3.6,-53.4 -6.6,-52.4 -9.2,-51 Z" fill="'+o.hairColor+'"/>'+
+      '<path d="M8.8,-52 C11.4,-47 11.2,-41 10,-36.5 C9.2,-38.5 8.9,-43 8.6,-48 Z" fill="'+o.hairColor+'"/>';
+    if(o.hair==='fuzz')out+='<path d="M-12,-46.5 L12,-55.5 L12,-62 L-12,-62 Z" fill="'+o.hairColor+'" opacity=".6" clip-path="url(#ssHead)"/>'+
+      '<g fill="'+o.hairColor+'">'+[[-8,-49.6],[-5.5,-51],[-2.8,-51.8],[0,-52.9],[2.8,-53.8],[5.4,-54.6]].map(function(d){return '<circle cx="'+d[0]+'" cy="'+d[1]+'" r=".55"/>'}).join('')+'</g>';
+    out+=face(o.face);
+    if(o.armful)out+=snowball(-3.6,-24.6,3.6)+snowball(3.2,-24.4,3.6)+snowball(-.3,-30.4,3.6)+snowball(6.4,-29.6,3.2)+
+      '<rect x="-9.5" y="-21.6" width="19" height="5.4" rx="2.7" fill="'+o.coat+'" stroke="'+o.dark+'" stroke-width=".9"/><circle cx="10.4" cy="-19" r="3.3" fill="'+mitt+'"/>';
+    out+=(o.extra||'')+
+      '<g transform="translate(1,-36) rotate('+(o.arm==null?-20:o.arm)+')"><rect x="-2.8" y="0" width="5.6" height="17" rx="2.8" fill="'+o.coat+'" stroke="'+o.dark+'" stroke-width=".9"/><circle cy="18" r="3.3" fill="'+mitt+'"/>'+
+      (o.held?'<circle cy="21.6" r="3.6" fill="#fff" stroke="'+EDGE+'" stroke-width=".8"/>':'')+'</g>';
+    return out;
+  }
+  // the man's long, thin white beard grows from his chin only; drawn in front of the mound so it hangs over the snow
+  var BEARD='<path d="M.8,-42.2 C2.8,-40.4 6.2,-40.6 8,-43.4 C8.6,-38 7.4,-32 6.2,-27 C5.4,-23.4 4.6,-20.6 3.6,-18.2 C2.8,-22 2,-27 1.6,-31.5 C1.2,-35.5 .8,-39 .8,-42.2 Z" fill="#f5f6f7" stroke="#9fadb9" stroke-width=".8"/>'+
+    '<path d="M3.6,-38 C4,-32 4.2,-27 3.9,-22 M5.6,-39 C5.8,-35 5.5,-31 5,-27.5" fill="none" stroke="#c2ccd5" stroke-width=".55"/>';
+  var MAN={skin:'#f2c9a8',coat:'#556b5d',dark:'#43554a',mitt:'#8b5e3c',hair:'fuzz',hairColor:'#9ea4aa',face:'worried'},
+      LADY={skin:'#8d5a3b',coat:'#e2453c',dark:'#b8322b',scarf:'#ffc21a',hair:'long',hairColor:'#4a2a17',wide:true,face:'angry',arm:155,held:true,armful:true},
+      SMALL={skin:'#c98e5f',coat:'#7b4bd6',dark:'#5f37ad',scarf:'#ff6fae',hair:'long',hairColor:'#23160f',face:'angry',arm:250,armful:true},
+      BLONDE={skin:'#f6d5bd',coat:'#2f7fd8',dark:'#2363ad',scarf:'#e2453c',hair:'long',hairColor:'#ecc85a',face:'hurt',arm:120,
+        extra:'<ellipse cx="6.5" cy="-53.4" rx="4.8" ry="3.6" fill="#fff" stroke="'+EDGE+'" stroke-width=".6"/><ellipse cx="4" cy="-29" rx="5" ry="4" fill="#fff" stroke="'+EDGE+'" stroke-width=".6"/><circle cx="3" cy="-24.6" r="1.2" fill="#fff"/>'};
   var snowman='<g transform="translate(290,104)">'+
     '<path d="M-10,-48 L-27,-59 M-21,-55 L-23,-62 M10,-48 L27,-60 M21,-56 L25,-63" stroke="#6b4a2b" stroke-width="2.2" stroke-linecap="round" fill="none"/>'+
     '<circle cy="-18" r="18" fill="url(#ssSnow)"/><circle cy="-45" r="13" fill="url(#ssSnow)"/><circle cy="-65" r="9.5" fill="url(#ssSnow)"/>'+
@@ -744,22 +768,24 @@ document.documentElement.classList.add('js');
     '<path d="M.5,-64.5 L11,-62.8 L.5,-61.2 Z" fill="#f08a24"/>'+
     '<rect x="-10" y="-57" width="20" height="5" rx="2.5" fill="#b9e32e"/><rect x="4" y="-55" width="5" height="12" rx="2" fill="#b9e32e"/>'+
     '<rect x="-11.5" y="-75" width="23" height="3" rx="1.5" fill="#262a2e"/><rect x="-8" y="-88" width="16" height="14" rx="1.5" fill="#262a2e"/><rect x="-8" y="-79" width="16" height="3" fill="#e2453c"/></g>';
-  // the hiding kid's snow mound, with a little shading so it reads as a heap
+  // the man's snow mound, with a little shading so it reads as a heap; his gloves grip the top
   var mound='<path d="M8,106 C14,84 32,74 58,73 C84,72 104,84 114,106 Z" fill="url(#ssBlock)" stroke="'+EDGE+'" stroke-width="1.2"/>'+
-    '<path d="M30,84 C40,78 52,76 62,76" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".9"/>';
-  // the hit: snow bursting off the face of the kid right of the snowman
-  var splat='<g transform="translate(435,57)">'+[[-9,-8],[10,-10],[13,1],[-11,2],[2,-13],[7,8],[-5,10]].map(function(d,i){return snowball(d[0],d[1],i%2?1.8:2.3)}).join('')+'</g>';
-  // the far-right kid's snowball, just thrown toward the mound, with speed streaks behind it
-  var flying=snowball(486,40,4.2)+'<g stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".85"><path d="M494,37 L508,33"/><path d="M495,42 L511,41"/><path d="M493,46 L505,48"/></g>';
+    '<path d="M24,88 C32,80 40,77 46,76.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".9"/>'+
+    '<circle cx="45" cy="74" r="3.4" fill="'+MAN.mitt+'"/><circle cx="77" cy="74.4" r="3.4" fill="'+MAN.mitt+'"/>';
+  // the blonde girl's hit: snow bursting off her forehead
+  var splat='<g transform="translate(531,51)">'+[[-9,-8],[10,-9],[12,2],[-10,3],[2,-12],[8,8]].map(function(d,i){return snowball(d[0],d[1],i%2?1.8:2.3)}).join('')+'</g>';
+  // two snowballs in the air with speed streaks: the short girl's heading left, the woman's next one heading for the blonde girl
+  var flying=snowball(380,44,4.2)+snowball(506,46,4)+'<g stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".85">'+
+    '<path d="M388,41 L402,37"/><path d="M389,46 L405,45"/><path d="M387,50 L399,52"/><path d="M498,43 L486,40"/><path d="M497,48 L483,48"/><path d="M499,52 L489,55"/></g>';
   var back=snowman+
-    '<g transform="translate(60,117)">'+kid(B)+'</g>'+
-    '<g transform="translate(140,104)">'+kid(A)+'</g>'+
-    '<g transform="translate(440,104) scale(-1,1) rotate(-14)">'+kid(C)+'</g>'+
-    '<g transform="translate(545,104) scale(-1,1)">'+kid(D)+'</g>';
-  var front=mound+splat+flying;
+    '<g transform="translate(60,114)">'+person(MAN)+'</g>'+
+    '<g transform="translate(160,104)">'+person(LADY)+'</g>'+
+    '<g transform="translate(525,104) scale(-1,1) rotate(-14)">'+person(BLONDE)+'</g>'+
+    '<g transform="translate(452,104) scale(-.8,.8)">'+person(SMALL)+'</g>';
+  var front=mound+'<g transform="translate(60,114)">'+BEARD+'</g>'+splat+flying;
   var box=document.createElement('div');box.className='snowscene';box.setAttribute('aria-hidden','true');
   box.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 128"><defs>'+
-    '<radialGradient id="ssSnow" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#d8e3ec"/></radialGradient>'+
+    '<clipPath id="ssHead"><circle cy="-49" r="9"/></clipPath><radialGradient id="ssSnow" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#d8e3ec"/></radialGradient>'+
     '<linearGradient id="ssBlock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e3ecf3"/></linearGradient>'+
     '<linearGradient id="ssPile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e1eaf2"/></linearGradient></defs>'+
     '<g class="ss-stage">'+back+'</g><path class="ss-pile" fill="url(#ssPile)"/><polyline class="ss-edge" fill="none" stroke="'+EDGE+'" stroke-width="1.4" stroke-linejoin="round"/><g class="ss-stage">'+front+'</g></svg>';
