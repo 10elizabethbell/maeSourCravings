@@ -143,6 +143,8 @@ section{padding:64px 0}
 .lights .glass{fill:currentColor}
 @keyframes twinkle{0%,100%{opacity:1}50%{opacity:.45}}
 @media (prefers-reduced-motion:reduce){.lights .bulb{animation:none}}
+/* falling snow over the whole page (CONFIG.SNOW_UNTIL); never blocks a tap */
+.snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
 /* pickup address on a no-delivery day (CONFIG.PICKUP_ONLY) */
 .pickup-at{display:grid;gap:4px;background:var(--lime);color:var(--ink);border-radius:var(--r-field);padding:16px 18px;margin:-4px 0 20px}
 .pickup-at span{font-size:14px;font-weight:600;letter-spacing:.02em}
@@ -436,6 +438,7 @@ var CONFIG = {
   PICKUP_ONLY: { DATE: '2026-11-26', ADDRESS: '' }, // on DATE (San Antonio time) that day can't be picked for delivery (later days can) and pickup is at ADDRESS; normal again the next day by itself
   CLOSED_UNTIL: '2027-01-04',                   // before this date (San Antonio time) orders are off: the order section is hidden and the cups stop linking to it; back by itself on that date. '' keeps orders open
   CLOSED_NOTE: 'We have closed our orders\n12/16 - 1/4. Happy holidays!', // shown at the top of the hero only while orders are closed; \n starts a new line
+  SNOW_UNTIL: '2027-01-04',                     // snow falls over the whole page before this date (San Antonio time), then stops by itself; '' turns it off
   SOLD_OUT: []                                  // sizes that can't be ordered: a 8oz, b 16oz, c 8oz with pickles, d 16oz with pickles; [] when all are back
 };
 document.documentElement.classList.add('js');
@@ -657,6 +660,46 @@ document.documentElement.classList.add('js');
   }
   if('ResizeObserver' in window)new ResizeObserver(draw).observe(box);else{draw();addEventListener('resize',draw)}
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+})();
+
+/* ===== Snow: flakes drift down over the whole page until CONFIG.SNOW_UNTIL; off for people who turn off motion ===== */
+(function(){
+  var until=CONFIG.SNOW_UNTIL;if(!until)return;
+  var today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  if(today>=until||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var c=document.createElement('canvas');c.className='snow';c.setAttribute('aria-hidden','true');document.body.appendChild(c);
+  var x=c.getContext('2d');if(!x){c.remove();return}
+  var W,H,dpr,flakes=[],last=0;
+  // one soft flake drawn once and stamped at every size: white middle, faint shadowed edge so it still shows on the pale sections
+  var S=64,sprite=document.createElement('canvas');sprite.width=sprite.height=S;
+  (function(){var g=sprite.getContext('2d'),m=S/2,sh=g.createRadialGradient(m,m,0,m,m,m);
+    sh.addColorStop(0,'rgba(16,52,31,.30)');sh.addColorStop(.55,'rgba(16,52,31,.16)');sh.addColorStop(1,'rgba(16,52,31,0)');g.fillStyle=sh;g.fillRect(0,0,S,S);
+    var w=g.createRadialGradient(m,m,0,m,m,m*.42);w.addColorStop(0,'#fff');w.addColorStop(.7,'rgba(255,255,255,.95)');w.addColorStop(1,'rgba(255,255,255,0)');
+    g.fillStyle=w;g.beginPath();g.arc(m,m,m*.42,0,6.283);g.fill()})();
+  function flake(anyY){
+    var r=Math.random()*2.4+1; // bigger flakes fall faster, so the snow has depth
+    return {x:Math.random()*W,y:anyY?Math.random()*H:-r*2,r:r,vy:(r*.018+.012),sway:Math.random()*Math.PI*2,swaySpeed:Math.random()*.0012+.0006,a:Math.random()*.35+.6};
+  }
+  function size(){
+    dpr=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+    c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);
+    var want=Math.max(30,Math.min(140,Math.round(W*H/11000)));
+    while(flakes.length<want)flakes.push(flake(true));
+    flakes.length=want;
+  }
+  function frame(t){
+    var dt=Math.min(t-(last||t),50);last=t;
+    x.clearRect(0,0,W,H);
+    for(var i=0;i<flakes.length;i++){
+      var f=flakes[i];
+      f.y+=f.vy*dt;f.sway+=f.swaySpeed*dt;
+      var fx=f.x+Math.sin(f.sway)*f.r*6;
+      if(f.y>H+f.r*2){flakes[i]=flake(false);continue}
+      var d=f.r*4.8;x.globalAlpha=f.a;x.drawImage(sprite,fx-d/2,f.y-d/2,d,d);
+    }
+    requestAnimationFrame(frame);
+  }
+  size();addEventListener('resize',size);requestAnimationFrame(frame);
 })();
 
 /* ===== Floating message circle: shows after the hero, hides while the form is on screen ===== */
