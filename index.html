@@ -131,10 +131,18 @@ section{padding:64px 0}
 .sold{position:absolute;left:12px;top:12px;background:var(--ink);color:#fff;font:600 14px/1 var(--text);letter-spacing:.04em;padding:8px 12px;border-radius:999px}
 .lines li.out .line-name{color:var(--soft)}
 /* orders closed (CONFIG.CLOSED_UNTIL): CONFIG.CLOSED_NOTE in a sage-green card that hugs its text, centered in the hero's text column; on narrow phones the text shrinks just enough to stay on two lines; cups stay in colour but stop being links */
-.closed-row{width:100%;display:flex;justify-content:center}
-.closed-note{margin:0;max-width:100%;background:#b5d1a3;color:var(--ink);border-radius:var(--r-field);padding:20px 24px;font:400 clamp(18px,min(calc(5vw + 6px),calc((100vw - 88px) / 12.2)),27px)/1.3 var(--display);text-align:center;white-space:pre-line}
+.closed-row{width:100%;display:flex;justify-content:center;padding:12px 0}
+.closed-note{position:relative;margin:0;max-width:100%;background:#b5d1a3;color:var(--ink);border-radius:var(--r-field);padding:20px 24px;font:400 clamp(18px,min(calc(5vw + 6px),calc((100vw - 88px) / 12.2)),27px)/1.3 var(--display);text-align:center;white-space:pre-line}
 .cup.shut{cursor:default}
 .cup.shut .arrow{display:none}
+/* Christmas lights around the closing notice (drawn by the script under "Christmas lights") */
+.lights{position:absolute;pointer-events:none;overflow:visible}
+.lights .wire{fill:none;stroke:#082a15;stroke-width:1.5}
+.lights .bulb{animation:twinkle 1.8s ease-in-out infinite}
+.lights .socket{fill:#163d24}
+.lights .glass{fill:currentColor}
+@keyframes twinkle{0%,100%{opacity:1}50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.lights .bulb{animation:none}}
 /* pickup address on a no-delivery day (CONFIG.PICKUP_ONLY) */
 .pickup-at{display:grid;gap:4px;background:var(--lime);color:var(--ink);border-radius:var(--r-field);padding:16px 18px;margin:-4px 0 20px}
 .pickup-at span{font-size:14px;font-weight:600;letter-spacing:.02em}
@@ -616,6 +624,39 @@ document.documentElement.classList.add('js');
   })();
   days();restore();soldOut();
   mode();render();save();loadFull();
+})();
+
+/* ===== Christmas lights: a wire just outside the closing notice, bulbs spaced evenly along it, redrawn when the box changes size ===== */
+(function(){
+  var box=document.getElementById('closedNote'),row=document.getElementById('closedRow');
+  if(!box||!row||row.hidden)return;
+  var NS='http://www.w3.org/2000/svg',COLORS=['#ff3b3b','#ffc21a','#3fa9ff','#3ddc6f'],GAP=3,PAD=20,STEP=24;
+  var svg=document.createElementNS(NS,'svg');svg.setAttribute('class','lights');svg.setAttribute('aria-hidden','true');box.appendChild(svg);
+  function el(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);parent.appendChild(e);return e}
+  var lastW=0,lastH=0;
+  function draw(){
+    var w=box.offsetWidth,h=box.offsetHeight;if(!w||!h||(w===lastW&&h===lastH))return;lastW=w;lastH=h;
+    var W=w+2*PAD,H=h+2*PAD;
+    svg.setAttribute('width',W);svg.setAttribute('height',H);svg.setAttribute('viewBox','0 0 '+W+' '+H);
+    svg.style.left=svg.style.top=-PAD+'px';svg.textContent='';
+    var f=el('filter',{id:'bulbGlow',x:'-100%',y:'-100%',width:'300%',height:'300%'},el('defs',{},svg));
+    el('feGaussianBlur',{stdDeviation:'2.2',result:'b'},f);var m=el('feMerge',{},f);el('feMergeNode',{in:'b'},m);el('feMergeNode',{in:'SourceGraphic'},m);
+    // the wire: the box's rounded rectangle, GAP px further out, drawn clockwise
+    var r=(parseFloat(getComputedStyle(box).borderTopLeftRadius)||0)+GAP,x0=PAD-GAP,y0=PAD-GAP,x1=PAD+w+GAP,y1=PAD+h+GAP;
+    var d='M'+(x0+r)+','+y0+'H'+(x1-r)+'A'+r+','+r+' 0 0 1 '+x1+','+(y0+r)+'V'+(y1-r)+'A'+r+','+r+' 0 0 1 '+(x1-r)+','+y1+'H'+(x0+r)+'A'+r+','+r+' 0 0 1 '+x0+','+(y1-r)+'V'+(y0+r)+'A'+r+','+r+' 0 0 1 '+(x0+r)+','+y0+'Z';
+    var wire=el('path',{d:d,'class':'wire'},svg),L=wire.getTotalLength(),n=Math.max(8,Math.round(L/STEP));
+    for(var i=0;i<n;i++){
+      var t=(i+.5)*L/n,a=wire.getPointAtLength(t),b=wire.getPointAtLength((t+.5)%L);
+      var tx=b.x-a.x,ty=b.y-a.y,len=Math.hypot(tx,ty)||1,nx=ty/len,ny=-tx/len; // outward normal of a clockwise path
+      var deg=Math.atan2(nx,-ny)*180/Math.PI+(i%2?12:-12); // alternate tilt, like a real string
+      var g=el('g',{'class':'bulb',transform:'translate('+a.x.toFixed(1)+','+a.y.toFixed(1)+') rotate('+deg.toFixed(1)+')'},svg);
+      g.style.color=COLORS[i%COLORS.length];g.style.animationDelay=-(i%3)*.6+'s';
+      el('rect',{x:-2.5,y:-4,width:5,height:4.5,rx:1,'class':'socket'},g);
+      el('ellipse',{cx:0,cy:-9,rx:4.2,ry:5.8,'class':'glass',filter:'url(#bulbGlow)'},g);
+    }
+  }
+  if('ResizeObserver' in window)new ResizeObserver(draw).observe(box);else{draw();addEventListener('resize',draw)}
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
 })();
 
 /* ===== Floating message circle: shows after the hero, hides while the form is on screen ===== */
