@@ -147,6 +147,8 @@ section{padding:64px 0}
 .snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
 /* snow scene pinned to the bottom of the screen (CONFIG.SNOW_UNTIL): piled snow, a snowman and a still snowball fight; never blocks a tap */
 .snowscene{position:fixed;left:0;right:0;bottom:0;z-index:18;pointer-events:none;line-height:0}
+/* the hill's bottom snow color continues past the bottom edge, so nothing shows under the snow behind a phone's toolbar or when the page bounces */
+.snowscene::after{content:"";position:absolute;left:0;right:0;top:100%;height:50vh;background:#d5dfe9}
 .snowscene svg{display:block;width:100%}
 .snowing body{padding-bottom:var(--scene-h,0px)}
 .snowing .float{bottom:calc(var(--scene-h,0px) + 10px + env(safe-area-inset-bottom));transform:translateY(calc(var(--scene-h,0px) + 120px))}
@@ -709,7 +711,8 @@ document.documentElement.classList.add('js');
 })();
 
 /* ===== Snow scene: piled snow, a snowman and a snowball fight pinned to the bottom of the screen until CONFIG.SNOW_UNTIL =====
-   A still picture on a 600x128 stage (ground at y=104) that scales with the screen. Left to right: a grey-fuzz man with a long white chin
+   A still picture on a 600x144 stage that scales with the screen. Everyone stands on a snowy hill (a gentle dome, highest under the snowman)
+   with shading, drift ridges and sparkle texture. Left to right: a grey-fuzz man with a long white chin
    beard peeking over a snow mound; an angry woman with long brown hair winding up a throw, spare snowballs in her other arm; the snowman;
    a short girl with long dark hair, angry, who has just thrown (her ball is in the air) and holds spares; and behind her a blonde girl
    reeling back from being hit, with another snowball on its way. */
@@ -768,41 +771,68 @@ document.documentElement.classList.add('js');
     '<path d="M.5,-64.5 L11,-62.8 L.5,-61.2 Z" fill="#f08a24"/>'+
     '<rect x="-10" y="-57" width="20" height="5" rx="2.5" fill="#b9e32e"/><rect x="4" y="-55" width="5" height="12" rx="2" fill="#b9e32e"/>'+
     '<rect x="-11.5" y="-75" width="23" height="3" rx="1.5" fill="#262a2e"/><rect x="-8" y="-88" width="16" height="14" rx="1.5" fill="#262a2e"/><rect x="-8" y="-79" width="16" height="3" fill="#e2453c"/></g>';
-  // the man's snow mound, with a little shading so it reads as a heap; his gloves grip the top
-  var mound='<path d="M8,106 C14,84 32,74 58,73 C84,72 104,84 114,106 Z" fill="url(#ssBlock)" stroke="'+EDGE+'" stroke-width="1.2"/>'+
+  // the hill: highest at the middle of the stage, sloping down to the sides (stage x); people stand 4 units into the snow at their spot
+  var HH=144;
+  function dome(xs){var t=(xs-300)/300;return Math.min(30,17*t*t)}
+  function surface(xs){return 100+dome(xs)+1.3*Math.sin(xs/21)+.8*Math.sin(xs/8.3+1.3)}
+  var at=function(x,dy){return 'translate('+x+','+(104+dome(x)+(dy||0)).toFixed(1)+')'};
+  var shadow=function(x,rx){return '<ellipse cx="'+x+'" cy="'+(101.5+dome(x)).toFixed(1)+'" rx="'+(rx||12)+'" ry="2.6" fill="#8fa5b8" opacity=".32"/>'};
+  var mD=dome(60);
+  // the man's snow mound, shaded like the hill; his gloves grip the top
+  var mound='<g transform="translate(0,'+mD.toFixed(1)+')"><path d="M8,106 C14,84 32,74 58,73 C84,72 104,84 114,106 Z" fill="url(#ssSnow)" stroke="'+EDGE+'" stroke-width="1.2"/>'+
     '<path d="M24,88 C32,80 40,77 46,76.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".9"/>'+
-    '<circle cx="45" cy="74" r="3.4" fill="'+MAN.mitt+'"/><circle cx="77" cy="74.4" r="3.4" fill="'+MAN.mitt+'"/>';
+    '<circle cx="45" cy="74" r="3.4" fill="'+MAN.mitt+'"/><circle cx="77" cy="74.4" r="3.4" fill="'+MAN.mitt+'"/></g>';
   // the blonde girl's hit: snow bursting off her forehead
-  var splat='<g transform="translate(531,51)">'+[[-9,-8],[10,-9],[12,2],[-10,3],[2,-12],[8,8]].map(function(d,i){return snowball(d[0],d[1],i%2?1.8:2.3)}).join('')+'</g>';
+  var splat='<g transform="translate(531,'+(51+dome(525)).toFixed(1)+')">'+[[-9,-8],[10,-9],[12,2],[-10,3],[2,-12],[8,8]].map(function(d,i){return snowball(d[0],d[1],i%2?1.8:2.3)}).join('')+'</g>';
   // two snowballs in the air with speed streaks: the short girl's heading left, the woman's next one heading for the blonde girl
-  var flying=snowball(380,44,4.2)+snowball(506,46,4)+'<g stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".85">'+
-    '<path d="M388,41 L402,37"/><path d="M389,46 L405,45"/><path d="M387,50 L399,52"/><path d="M498,43 L486,40"/><path d="M497,48 L483,48"/><path d="M499,52 L489,55"/></g>';
+  var flying=snowball(380,44,4.2)+snowball(506,48,4)+'<g stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".85">'+
+    '<path d="M388,41 L402,37"/><path d="M389,46 L405,45"/><path d="M387,50 L399,52"/><path d="M498,45 L486,42"/><path d="M497,50 L483,50"/><path d="M499,54 L489,57"/></g>';
   var back=snowman+
-    '<g transform="translate(60,114)">'+person(MAN)+'</g>'+
-    '<g transform="translate(160,104)">'+person(LADY)+'</g>'+
-    '<g transform="translate(525,104) scale(-1,1) rotate(-14)">'+person(BLONDE)+'</g>'+
-    '<g transform="translate(452,104) scale(-.8,.8)">'+person(SMALL)+'</g>';
-  var front=mound+'<g transform="translate(60,114)">'+BEARD+'</g>'+splat+flying;
+    '<g transform="translate(60,'+(114+mD).toFixed(1)+')">'+person(MAN)+'</g>'+
+    '<g transform="'+at(160)+'">'+person(LADY)+'</g>'+
+    '<g transform="'+at(525)+' scale(-1,1) rotate(-14)">'+person(BLONDE)+'</g>'+
+    '<g transform="'+at(452)+' scale(-.8,.8)">'+person(SMALL)+'</g>';
+  var front=shadow(160,13)+shadow(290,20)+shadow(452,10)+shadow(525,12)+mound+'<g transform="translate(60,'+(114+mD).toFixed(1)+')">'+BEARD+'</g>'+splat+flying;
   var box=document.createElement('div');box.className='snowscene';box.setAttribute('aria-hidden','true');
-  box.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 128"><defs>'+
+  box.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 '+HH+'"><defs>'+
     '<clipPath id="ssHead"><circle cy="-49" r="9"/></clipPath><radialGradient id="ssSnow" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#d8e3ec"/></radialGradient>'+
-    '<linearGradient id="ssBlock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e3ecf3"/></linearGradient>'+
-    '<linearGradient id="ssPile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e1eaf2"/></linearGradient></defs>'+
-    '<g class="ss-stage">'+back+'</g><path class="ss-pile" fill="url(#ssPile)"/><polyline class="ss-edge" fill="none" stroke="'+EDGE+'" stroke-width="1.4" stroke-linejoin="round"/><g class="ss-stage">'+front+'</g></svg>';
+    // the hill: bright at the crest, cooler down the slope; a wide glow over the middle makes it read as a dome
+    '<linearGradient id="ssHill" gradientUnits="userSpaceOnUse" x1="0" y1="96" x2="0" y2="'+HH+'"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#f2f6f9"/><stop offset="1" stop-color="#d5dfe9"/></linearGradient>'+
+    '<radialGradient id="ssShine" gradientUnits="userSpaceOnUse" cx="300" cy="92" r="340" gradientTransform="translate(0,92) scale(1,.12) translate(0,-92)"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".55" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'+
+    // sparkle and specks, tiled across the snow
+    '<pattern id="ssTex" patternUnits="userSpaceOnUse" width="31" height="19">'+
+      '<circle cx="3" cy="4" r="1.1" fill="#fff"/><circle cx="22" cy="10" r="1.2" fill="#fff"/><circle cx="12" cy="16" r=".9" fill="#fff"/>'+
+      '<circle cx="15" cy="3" r=".8" fill="#a9bccc" opacity=".5"/><circle cx="7" cy="12" r=".7" fill="#a9bccc" opacity=".45"/><circle cx="27" cy="17" r=".75" fill="#a9bccc" opacity=".5"/><circle cx="25" cy="2" r=".6" fill="#a9bccc" opacity=".4"/></pattern>'+
+    '<filter id="ssSoft" x="-5%" y="-50%" width="110%" height="200%"><feGaussianBlur stdDeviation="1.4"/></filter>'+
+    '</defs>'+
+    '<g class="ss-stage">'+back+'</g>'+
+    '<path class="ss-hill" fill="url(#ssHill)"/><path class="ss-hill ss-shine" fill="url(#ssShine)"/><path class="ss-hill" fill="url(#ssTex)"/>'+
+    '<g class="ss-ridges" fill="none" stroke-linecap="round"></g>'+
+    '<polyline class="ss-edge" fill="none" stroke="'+EDGE+'" stroke-width="1.4" stroke-linejoin="round"/><polyline class="ss-rim" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>'+
+    '<g class="ss-stage">'+front+'</g></svg>';
   document.body.appendChild(box);
-  var root=document.documentElement,svg=box.firstChild,pile=svg.querySelector('.ss-pile'),edge=svg.querySelector('.ss-edge'),stages=svg.querySelectorAll('.ss-stage');
-  // the pile's top edge: gentle waves, drifted up into both corners
-  function surface(x,w){return 101+2.2*Math.sin(x/21)+1.6*Math.sin(x/8.3+1.3)-17*Math.exp(-x/48)-17*Math.exp(-(w-x)/48)}
+  var root=document.documentElement,svg=box.firstChild,hills=svg.querySelectorAll('.ss-hill'),shine=svg.querySelector('#ssShine'),
+      ridges=svg.querySelector('.ss-ridges'),edge=svg.querySelector('.ss-edge'),rim=svg.querySelector('.ss-rim'),stages=svg.querySelectorAll('.ss-stage');
+  // drift ridges down the slope: a soft blue-grey shadow with a bright lip just above it, broken into separate drifts
+  var RIDGES=[[11,1.8,37,2,'190 110',40],[24,2.4,47,0,'150 130',170]];
   // size: fits the width, at most 1.35x, and at most 22% of the screen's height (phones on their side). The height is the smallest
   // seen at this width, so the address bar sliding in and out while scrolling doesn't make the scene jump
   var lastW=0,minH=0;
   function layout(){
     var W=root.clientWidth;if(W!==lastW){lastW=W;minH=innerHeight}else minH=Math.min(minH,innerHeight);
-    var s=Math.min(1.35,W/600,minH*.22/128),vw=W/s,h=128*s,pts=[];
-    svg.setAttribute('viewBox','0 0 '+vw.toFixed(2)+' 128');svg.style.height=h.toFixed(1)+'px';
-    [].forEach.call(stages,function(g){g.setAttribute('transform','translate('+((vw-600)/2).toFixed(2)+',0)')});
-    for(var x=0;x<vw+6;x+=6){var xx=Math.min(x,vw);pts.push(xx.toFixed(1)+','+surface(xx,vw).toFixed(1))}
-    edge.setAttribute('points',pts.join(' '));pile.setAttribute('d','M0,128L'+pts.join('L')+'L'+vw.toFixed(1)+',128Z');
+    var s=Math.min(1.35,W/600,minH*.22/HH),vw=W/s,h=HH*s,ox=(vw-600)/2;
+    svg.setAttribute('viewBox','0 0 '+vw.toFixed(2)+' '+HH);svg.style.height=h.toFixed(1)+'px';
+    [].forEach.call(stages,function(g){g.setAttribute('transform','translate('+ox.toFixed(2)+',0)')});
+    var line=function(f){var p=[];for(var x=0;x<vw+6;x+=6){var xx=Math.min(x,vw);p.push(xx.toFixed(1)+','+f(xx).toFixed(1))}return p.join(' ')};
+    var top=line(function(x){return surface(x-ox)});
+    edge.setAttribute('points',top);rim.setAttribute('points',line(function(x){return surface(x-ox)+1.8}));
+    [].forEach.call(hills,function(p){p.setAttribute('d','M0,'+HH+'L'+top.replace(/ /g,'L')+'L'+vw.toFixed(1)+','+HH+'Z')});
+    shine.setAttribute('cx',(ox+300).toFixed(1));
+    ridges.innerHTML=RIDGES.map(function(r){
+      var y=function(x){return surface(x-ox)+r[0]+r[1]*Math.sin(x/r[2]+r[3])};
+      return '<polyline points="'+line(y)+'" stroke="#b9c9d8" stroke-width="5" opacity=".55" filter="url(#ssSoft)" stroke-dasharray="'+r[4]+'" stroke-dashoffset="'+r[5]+'"/>'+
+        '<polyline points="'+line(function(x){return y(x)-2.6})+'" stroke="#fff" stroke-width="2" opacity=".95" stroke-dasharray="'+r[4]+'" stroke-dashoffset="'+r[5]+'"/>';
+    }).join('');
     root.style.setProperty('--scene-h',h.toFixed(1)+'px');
   }
   root.classList.add('snowing');layout();addEventListener('resize',layout);
